@@ -22,6 +22,21 @@ jobs:
             matrix:
                 php: ['8.3', '8.4']
                 contao: ['5.7']
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+                    MYSQL_DATABASE: changelanguage
+                    MYSQL_USER: changelanguage
+                    MYSQL_PASSWORD: changelanguage
+                ports:
+                    - '3306/tcp'
+                options: >-
+                    --health-cmd="mysql --protocol=TCP -h127.0.0.1 -uchangelanguage -pchangelanguage changelanguage -e 'SELECT 1'"
+                    --health-interval=5s
+                    --health-timeout=5s
+                    --health-retries=12
         steps:
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
@@ -29,11 +44,6 @@ jobs:
                   php-version: ${{ matrix.php }}
                   extensions: dom, fileinfo, filter, gd, hash, intl, json, mbstring, mysqli, pcre, pdo_mysql, zlib
                   coverage: none
-
-            - name: Initialize the database
-              run: |
-                  sudo /etc/init.d/mysql start
-                  mysql -uroot -proot -e "CREATE database changelanguage"
 
             - name: Checkout
               uses: actions/checkout@v3
@@ -47,4 +57,4 @@ jobs:
             - name: Run the unit tests
               run: composer run unit-tests
               env:
-                  DATABASE_URL: mysql://root:root@127.0.0.1:3306/changelanguage
+                  DATABASE_URL: mysql://changelanguage:changelanguage@127.0.0.1:${{ job.services.mysql.ports[3306] }}/changelanguage
