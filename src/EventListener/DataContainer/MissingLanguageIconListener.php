@@ -120,12 +120,14 @@ class MissingLanguageIconListener implements ResetInterface
             && \is_array($user->pageLanguageLabels)
             && \in_array($translation['rootId'] ?? null, $user->pageLanguageLabels, false)
         ) {
-            return \sprintf(
-                '%s <span style="color:#999;padding-left:3px">(<a href="%s" title="%s" style="color:#999">%s</a>)</span>',
+            return $this->appendHtml(
                 $label,
-                Backend::addToUrl('pn='.$translation['languageMain']),
-                StringUtil::specialchars($GLOBALS['TL_LANG']['MSC']['selectNode']),
-                $translation['mainTitle'] ?? '',
+                \sprintf(
+                    ' <span style="color:#999;padding-left:3px">(<a href="%s" title="%s" style="color:#999">%s</a>)</span>',
+                    Backend::addToUrl('pn='.$translation['languageMain']),
+                    StringUtil::specialchars($GLOBALS['TL_LANG']['MSC']['selectNode']),
+                    $translation['mainTitle'] ?? '',
+                ),
             );
         }
 
@@ -170,7 +172,8 @@ class MissingLanguageIconListener implements ResetInterface
         $label = $previousResult;
 
         if (empty($label)) {
-            $label = '<div class="tl_content_left">'.$row['headline'].' <span style="color:#999;padding-left:3px">['.Date::parse(Config::get('datimFormat'), $row['date']).']</span></div>';
+            $html = $row['headline'].' <span class="label-info">['.Date::parse(Config::get('datimFormat'), $row['date']).']</span>';
+            $label = class_exists(RecordLabel::class) ? RecordLabel::fromHtml($html) : '<div class="tl_content_left">'.$html.'</div>';
         }
 
         if (!$this->authorizationChecker->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELD_OF_TABLE, 'tl_news::languageMain')) {
@@ -178,6 +181,10 @@ class MissingLanguageIconListener implements ResetInterface
         }
 
         if (0 === $this->getChildTranslation((int) $row['id'], 'tl_news', 'tl_news_archive', 'master')) {
+            if ($label instanceof RecordLabel) {
+                return $this->generateLabelWithWarning($label);
+            }
+
             // Before Contao 5.7
             if (!\is_array($label)) {
                 return preg_replace(
@@ -199,17 +206,17 @@ class MissingLanguageIconListener implements ResetInterface
      *
      * @param array{0: array<string, int|string>} $args
      */
-    private function onCalendarEventLabel(array $args, mixed $previousResult = null): string
+    private function onCalendarEventLabel(array $args, mixed $previousResult = null): RecordLabel|string
     {
         $row = $args[0];
-        $label = (string) $previousResult;
+        $label = $previousResult instanceof RecordLabel ? $previousResult : (string) $previousResult;
 
         if (!$this->authorizationChecker->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELD_OF_TABLE, 'tl_calendar_events::languageMain')) {
             return $label;
         }
 
         if (0 === $this->getChildTranslation((int) $row['id'], 'tl_calendar_events', 'tl_calendar', 'master')) {
-            if (str_contains($label, '</div>')) {
+            if (\is_string($label) && str_contains($label, '</div>')) {
                 return preg_replace(
                     '#</div>#',
                     $this->generateLabelWithWarning('', 'position:absolute;top:6px').'</div>',
@@ -239,6 +246,10 @@ class MissingLanguageIconListener implements ResetInterface
         }
 
         if (0 === $this->getChildTranslation((int) $row['id'], 'tl_faq', 'tl_faq_category', 'master')) {
+            if ($label instanceof RecordLabel) {
+                return $this->generateLabelWithWarning($label);
+            }
+
             // Before Contao 5.7
             if (!\is_array($label)) {
                 return preg_replace(
@@ -255,15 +266,32 @@ class MissingLanguageIconListener implements ResetInterface
         return $label;
     }
 
-    private function generateLabelWithWarning(RecordLabel|string $label, string $imgStyle = ''): string
+    private function generateLabelWithWarning(RecordLabel|string $label, string $imgStyle = ''): RecordLabel|string
     {
-        return $label.\sprintf(
-            '<span style="padding-left:3px"><img src="%s" alt="%s" title="%s" style="%s"></span>',
-            'bundles/terminal42changelanguage/language-warning.svg',
-            $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
-            $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
-            $imgStyle,
+        return $this->appendHtml(
+            $label,
+            \sprintf(
+                '<span style="padding-left:3px"><img src="%s" alt="%s" title="%s" style="%s"></span>',
+                'bundles/terminal42changelanguage/language-warning.svg',
+                $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
+                $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
+                $imgStyle,
+            ),
         );
+    }
+
+    /**
+     * Appends markup to a label. Casting a RecordLabel to string would get the markup escaped again.
+     */
+    private function appendHtml(RecordLabel|string $label, string $html): RecordLabel|string
+    {
+        if ($label instanceof RecordLabel) {
+            $label->htmlLabel = ($label->htmlLabel ?? StringUtil::specialchars($label->label)).$html;
+
+            return $label;
+        }
+
+        return $label.$html;
     }
 
     /**
