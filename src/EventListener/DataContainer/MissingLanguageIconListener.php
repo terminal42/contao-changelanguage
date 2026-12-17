@@ -120,12 +120,15 @@ class MissingLanguageIconListener implements ResetInterface
             && \is_array($user->pageLanguageLabels)
             && \in_array($translation['rootId'] ?? null, $user->pageLanguageLabels, false)
         ) {
-            return $this->appendHtml($label, \sprintf(
-                ' <span style="color:#999;padding-left:3px">(<a href="%s" title="%s" style="color:#999">%s</a>)</span>',
-                Backend::addToUrl('pn='.$translation['languageMain']),
-                StringUtil::specialchars($GLOBALS['TL_LANG']['MSC']['selectNode']),
-                $translation['mainTitle'] ?? '',
-            ));
+            return $this->appendHtml(
+                $label,
+                \sprintf(
+                    ' <span style="color:#999;padding-left:3px">(<a href="%s" title="%s" style="color:#999">%s</a>)</span>',
+                    Backend::addToUrl('pn='.$translation['languageMain']),
+                    StringUtil::specialchars($GLOBALS['TL_LANG']['MSC']['selectNode']),
+                    $translation['mainTitle'] ?? '',
+                ),
+            );
         }
 
         return $label;
@@ -265,13 +268,16 @@ class MissingLanguageIconListener implements ResetInterface
 
     private function generateLabelWithWarning(RecordLabel|string $label, string $imgStyle = ''): RecordLabel|string
     {
-        return $this->appendHtml($label, \sprintf(
-            '<span style="padding-left:3px"><img src="%s" alt="%s" title="%s" style="%s"></span>',
-            'bundles/terminal42changelanguage/language-warning.svg',
-            $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
-            $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
-            $imgStyle,
-        ));
+        return $this->appendHtml(
+            $label,
+            \sprintf(
+                '<span style="padding-left:3px"><img src="%s" alt="%s" title="%s" style="%s"></span>',
+                'bundles/terminal42changelanguage/language-warning.svg',
+                $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
+                $GLOBALS['TL_LANG']['MSC']['noMainLanguage'],
+                $imgStyle,
+            ),
+        );
     }
 
     /**
