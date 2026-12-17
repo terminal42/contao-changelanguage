@@ -169,12 +169,8 @@ class MissingLanguageIconListener implements ResetInterface
         $label = $previousResult;
 
         if (empty($label)) {
-            $date = Date::parse(Config::get('datimFormat'), $row['date']);
-
-            // Contao 6 escapes plain strings returned by label callbacks
-            $label = class_exists(RecordLabel::class)
-                ? RecordLabel::fromHtml($row['headline'].' <span class="label-info">['.StringUtil::specialchars($date).']</span>')
-                : '<div class="tl_content_left">'.$row['headline'].' <span style="color:#999;padding-left:3px">['.$date.']</span></div>';
+            $html = $row['headline'].' <span class="label-info">['.Date::parse(Config::get('datimFormat'), $row['date']).']</span>';
+            $label = class_exists(RecordLabel::class) ? RecordLabel::fromHtml($html) : '<div class="tl_content_left">'.$html.'</div>';
         }
 
         if (!$this->authorizationChecker->isGranted(ContaoCorePermissions::USER_CAN_EDIT_FIELD_OF_TABLE, 'tl_news::languageMain')) {
